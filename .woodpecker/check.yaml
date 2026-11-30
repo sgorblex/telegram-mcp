@@ -9,6 +9,9 @@ when:
 steps:
   - name: server
     image: ghcr.io/astral-sh/uv:0.11.6-python3.13-trixie-slim
+    # As an ordinary user: steps run as root, which reads a mode-000 file, so upstream's
+    # test_update_aliases_refuses_to_write_over_an_unreadable_file can never pass as root.
     commands:
-      - uv sync --locked
-      - uv run pytest -q
+      - useradd --create-home ci
+      - chown -R ci .
+      - su ci -c 'uv sync --locked && uv run pytest -q'
