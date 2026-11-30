@@ -1,0 +1,34 @@
+labels:
+  platform: linux/arm64
+
+# Weekly (cron "follow-upstream" in Woodpecker): open a pull request merging upstream's newest
+# release into main, unless main has it or its pull request is still open. sync-merge.yaml merges
+# it once check passes; tag.yaml then releases it. See .woodpecker/fork/README.md.
+when:
+  - event: cron
+    cron: follow-upstream
+
+steps:
+  - name: prepare
+    image: docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+    environment:
+      GH_TOKEN:
+        from_secret: gh_fork_token
+    commands:
+      - apk add --no-cache -q bash git
+      - bash .woodpecker/fork/sync.sh
+
+  - name: relock
+    # The uv release check.yaml uses: see relock.sh.
+    image: ghcr.io/astral-sh/uv:0.11.6-python3.13-trixie-slim@sha256:022ceea69be44c2699f5e63ebd64f5831ce72e44928b292242ed68832cef0e4a
+    commands:
+      - bash .woodpecker/fork/relock.sh
+
+  - name: open-pr
+    image: docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+    environment:
+      GH_TOKEN:
+        from_secret: gh_fork_token
+    commands:
+      - apk add --no-cache -q bash git github-cli
+      - bash .woodpecker/fork/open-pr.sh
