@@ -1,0 +1,21 @@
+labels:
+  platform: linux/arm64
+
+# After check passes on main, tag the commit as a release if it changes what goes into the images;
+# the tag starts release.yaml. See .woodpecker/fork/tag.sh and README.md.
+when:
+  - event: push
+    branch: main
+
+depends_on:
+  - check
+
+steps:
+  - name: tag
+    image: docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+    environment:
+      GH_TOKEN:
+        from_secret: gh_fork_token
+    commands:
+      - apk add --no-cache -q bash git
+      - bash .woodpecker/fork/tag.sh

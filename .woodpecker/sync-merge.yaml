@@ -1,0 +1,23 @@
+labels:
+  platform: linux/arm64
+
+# Auto-merge for follow-upstream's pull requests (branches sync/*), once check has passed on them.
+# A Woodpecker step rather than GitHub's auto-merge, which needs branch protection. A conflicting
+# pull request is left alone; after it is resolved on its branch, the next run merges it. Merged
+# as a merge commit, so upstream's history stays intact. See .woodpecker/fork/README.md.
+when:
+  - event: pull_request
+    evaluate: 'CI_COMMIT_SOURCE_BRANCH startsWith "sync/"'
+
+depends_on:
+  - check
+
+steps:
+  - name: merge
+    image: docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+    environment:
+      GH_TOKEN:
+        from_secret: gh_fork_token
+    commands:
+      - apk add --no-cache -q bash github-cli
+      - bash .woodpecker/fork/merge.sh
