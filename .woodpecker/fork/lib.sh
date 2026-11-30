@@ -22,9 +22,15 @@ setup_git() {
   # FORK_ORIGIN_URL: only to try the scripts against a local copy of the fork.
   git remote set-url origin \
     "${FORK_ORIGIN_URL:-https://x-access-token:${GH_TOKEN}@github.com/${FORK_REPO}.git}"
-  if [ -f "$(git rev-parse --git-dir)/shallow" ]; then
-    git fetch -q --unshallow origin
-  fi
+  # Woodpecker clones shallow and treeless (--depth=1 --filter=tree:0). Make it a full clone:
+  # objects fetched from upstream may build on trees the partial clone lacks, which git then asks
+  # the fork for, and the fork does not have upstream-only objects ("did not send all necessary
+  # objects").
+  local full=(--refetch)
+  [ -f "$(git rev-parse --git-dir)/shallow" ] && full+=(--unshallow)
+  git config --unset remote.origin.partialclonefilter || true
+  git config remote.origin.promisor false
+  git fetch -q "${full[@]}" origin
   git fetch -q --tags origin '+refs/heads/main:refs/remotes/origin/main'
   git fetch -q --no-tags "$UPSTREAM_URL" '+refs/tags/v*:refs/upstream/tags/v*'
 }
